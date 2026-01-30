@@ -1,0 +1,254 @@
+{
+	"info": {
+		"_postman_id": "techstore-backend-collection",
+		"name": "TechStore - Backend Testing",
+		"description": "Портфолио тестировщика: ключевые сценарии тестирования API онлайн-магазина (корзина, промокоды, заказы).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Cart",
+			"item": [
+				{
+					"name": "[POSITIVE] Add Item to Cart",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{authToken}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": 555,\n    \"quantity\": 2\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/cart/items",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"cart",
+								"items"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Проверка успешного создания",
+									"pm.test(\"Status code is 201\", function () {",
+									"    pm.response.to.have.status(201);",
+									"});",
+									"// Проверка структуры ответа",
+									"pm.test(\"Response has cart ID and items\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData).to.have.property('cartId');",
+									"    pm.expect(jsonData.items).to.be.an('array');",
+									"});",
+									"// СОХРАНЕНИЕ ID КОРЗИНЫ для последующих запросов",
+									"var jsonData = pm.response.json();",
+									"pm.collectionVariables.set(\"cartId\", jsonData.cartId);",
+									"console.log(\"Saved cartId: \" + jsonData.cartId);"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "[NEGATIVE] Add Item with Zero Quantity",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{authToken}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productId\": 555,\n    \"quantity\": 0\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/cart/items",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"cart",
+								"items"
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Cart Info",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{authToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/cart",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"cart"
+							],
+							"query": [
+								{
+									"key": "cartId",
+									"value": "{{cartId}}"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. Promo & Orders",
+			"item": [
+				{
+					"name": "[POSITIVE] Preview Order with Valid Promo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{authToken}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"cartId\": \"{{cartId}}\",\n    \"promoCode\": \"SUMMER10\",\n    \"shippingType\": \"standard\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/preview",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"orders",
+								"preview"
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Проверка корректного применения промокода",
+									"pm.test(\"Status code is 200\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"pm.test(\"Promo code is applied and discount calculated\", function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.promoCodeApplied).to.eql(true);",
+									"    pm.expect(jsonData.discountAmount).to.be.above(0);",
+									"    pm.expect(jsonData.totalToPay).to.be.below(jsonData.originalTotal);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					]
+				},
+				{
+					"name": "[NEGATIVE] Preview Order with Expired Promo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{authToken}}",
+								"type": "text"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"cartId\": \"{{cartId}}\",\n    \"promoCode\": \"OLD_PROMO\",\n    \"shippingType\": \"standard\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/preview",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"orders",
+								"preview"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. Inventory & Products (Data Checks)",
+			"item": [
+				{
+					"name": "Get Product Stock (for verification)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/products/555",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"products",
+								"555"
+							]
+						}
+					}
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "cartId",
+			"value": ""
+		}
+	]
+}
